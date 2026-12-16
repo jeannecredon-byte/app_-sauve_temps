@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head><meta charset="UTF-8"><title>Restaurants du campus</title></head>
+<body>
+  <form id="formulaire">
+    <h1>Connexion étudiante</h1>
+    <input type="email" id="email" placeholder="Courriel" required>
+    <input type="password" id="motDePasse" placeholder="Mot de passe" required>
+    <button>Se connecter</button>
+  </form>
+  <p id="message"></p>
+  <script>
+    // Ce qui se passe quand la connexion réussit
+    function connexionReussie() {
+      document.getElementById("message").textContent = "Connexion réussie.";
+    }
+    // Vérifie les identifiants (compte fictif)
+    document.getElementById("formulaire").addEventListener("submit", (e) => {
+      e.preventDefault(); // évite le rechargement
+      const email = document.getElementById("email").value;
+      const motDePasse = document.getElementById("motDePasse").value;
+      if (email === "etudiant@college.ca" && motDePasse === "campus123") {
+        connexionReussie();
+      } else {
+        document.getElementById("message").textContent = "Identifiants incorrects.";
+      }
+    });
+  </script>
