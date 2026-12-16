@@ -1,0 +1,443 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f6f7f4">
+  <title>SauveTemps — Repas sur le campus</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #202b25;
+      --muted: #788179;
+      --green: #2f6b4f;
+      --green-dark: #23523c;
+      --mint: #e8f1e9;
+      --paper: #ffffff;
+      --canvas: #f6f7f4;
+      --line: #e9ece7;
+      --orange: #e9a34b;
+      --shadow: 0 12px 32px rgba(34, 51, 40, .07);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body { margin: 0; background: var(--canvas); color: var(--ink); }
+    button, a { font: inherit; }
+    a { color: inherit; text-decoration: none; }
+    button { cursor: pointer; }
+
+    .app-shell { min-height: 100vh; }
+    .topbar {
+      height: 76px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 5.2%;
+      background: var(--paper);
+      border-bottom: 1px solid var(--line);
+    }
+    .brand { display: flex; align-items: center; gap: 11px; font-size: 19px; font-weight: 800; letter-spacing: -.7px; }
+    .brand-mark {
+      display: grid;
+      width: 38px;
+      height: 38px;
+      place-items: center;
+      border-radius: 12px;
+      color: white;
+      background: var(--green);
+      font-size: 20px;
+    }
+    .brand span:last-child { color: var(--green); }
+    .topbar-right { display: flex; align-items: center; gap: 22px; }
+    .campus-label { color: var(--muted); font-size: 13px; }
+    .profile { display: flex; align-items: center; gap: 10px; font-size: 13px; font-weight: 650; }
+    .avatar {
+      display: grid;
+      width: 35px;
+      height: 35px;
+      place-items: center;
+      border-radius: 50%;
+      color: var(--green-dark);
+      background: var(--mint);
+      font-weight: 750;
+    }
+
+    .layout { display: grid; grid-template-columns: 220px minmax(0, 1fr); min-height: calc(100vh - 76px); }
+    .sidebar { padding: 30px 16px; border-right: 1px solid var(--line); background: var(--paper); }
+    .nav-caption { margin: 0 12px 14px; color: #a0a79f; font-size: 10px; font-weight: 750; letter-spacing: 1.2px; text-transform: uppercase; }
+    .nav-list { display: grid; gap: 6px; }
+    .nav-link {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px;
+      border-radius: 10px;
+      color: #727b74;
+      font-size: 13px;
+      font-weight: 620;
+      transition: background .18s, color .18s;
+    }
+    .nav-link:hover, .nav-link.active { color: var(--green-dark); background: var(--mint); }
+    .nav-icon { width: 20px; text-align: center; font-size: 16px; }
+    .sidebar-note { margin: 44px 7px 0; padding: 17px; border-radius: 14px; background: #f6f5ef; }
+    .sidebar-note strong { display: block; margin-bottom: 7px; font-size: 12px; }
+    .sidebar-note p { margin: 0; color: var(--muted); font-size: 11px; line-height: 1.55; }
+
+    main { width: min(1180px, 100%); margin: 0 auto; padding: 38px 4.5% 60px; }
+    .welcome { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; margin-bottom: 28px; }
+    .eyebrow { margin: 0 0 8px; color: var(--green); font-size: 11px; font-weight: 800; letter-spacing: 1.3px; text-transform: uppercase; }
+    h1 { margin: 0; font-size: clamp(25px, 3vw, 34px); letter-spacing: -1.2px; }
+    .welcome-subtitle { margin: 9px 0 0; color: var(--muted); font-size: 14px; }
+    .date-pill { padding: 10px 14px; border: 1px solid var(--line); border-radius: 10px; background: white; color: #626c64; font-size: 12px; white-space: nowrap; }
+
+    .highlight {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+      overflow: hidden;
+      margin-bottom: 36px;
+      padding: 25px 30px;
+      border-radius: 18px;
+      color: white;
+      background: var(--green);
+    }
+    .highlight::after { position: absolute; top: -90px; right: 12%; width: 250px; height: 250px; border: 1px solid rgba(255,255,255,.12); border-radius: 50%; content: ""; }
+    .highlight-copy, .highlight-action { position: relative; z-index: 1; }
+    .highlight-copy small { color: #c9dfd0; font-size: 11px; font-weight: 700; letter-spacing: .9px; text-transform: uppercase; }
+    .highlight h2 { margin: 8px 0 6px; font-size: 21px; letter-spacing: -.4px; }
+    .highlight p { margin: 0; color: #d7e6db; font-size: 13px; }
+    .highlight-action { display: flex; align-items: center; gap: 16px; }
+    .highlight-emoji { font-size: 42px; }
+    .button-light { display: inline-flex; align-items: center; justify-content: center; padding: 11px 16px; border: 0; border-radius: 9px; background: white; color: var(--green-dark); font-size: 12px; font-weight: 750; }
+
+    .content-grid { display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(270px, .85fr); gap: 25px; align-items: start; }
+    .section { scroll-margin-top: 20px; margin-bottom: 36px; }
+    .section-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 15px; }
+    .section-heading h2 { margin: 0; font-size: 18px; letter-spacing: -.4px; }
+    .section-heading a { color: var(--green); font-size: 12px; font-weight: 700; }
+    .section-subtitle { margin: -7px 0 15px; color: var(--muted); font-size: 12px; }
+    .restaurant-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+    .restaurant-card {
+      padding: 15px;
+      border: 1px solid var(--line);
+      border-radius: 13px;
+      background: white;
+      transition: border-color .18s, transform .18s;
+    }
+    .restaurant-card:hover { transform: translateY(-2px); border-color: #b6d0bc; }
+    .restaurant-card.selected { border-color: var(--green); box-shadow: 0 0 0 2px rgba(47,107,79,.08); }
+    .restaurant-art { display: grid; height: 70px; place-items: center; margin-bottom: 12px; border-radius: 9px; background: #f4eee4; font-size: 31px; }
+    .restaurant-card:nth-child(2) .restaurant-art { background: #edf2e8; }
+    .restaurant-card:nth-child(3) .restaurant-art { background: #f8ece5; }
+    .restaurant-card h3 { margin: 0 0 5px; font-size: 13px; }
+    .restaurant-meta { color: var(--muted); font-size: 10px; }
+    .restaurant-rating { float: right; color: #b87924; font-size: 10px; font-weight: 700; }
+    .menu-list { display: grid; gap: 11px; }
+    .meal-card { display: flex; align-items: center; gap: 13px; padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: white; }
+    .meal-art { display: grid; flex: 0 0 58px; height: 58px; place-items: center; border-radius: 10px; background: #f4eee4; font-size: 27px; }
+    .meal-info { min-width: 0; flex: 1; }
+    .meal-info h3 { margin: 0 0 5px; font-size: 12px; }
+    .meal-info p { margin: 0; color: var(--muted); font-size: 10px; line-height: 1.4; }
+    .meal-price { margin-top: 7px; color: var(--green-dark); font-size: 12px; font-weight: 800; }
+    .add-button { display: grid; flex: 0 0 32px; width: 32px; height: 32px; place-items: center; border: 0; border-radius: 9px; background: var(--mint); color: var(--green-dark); font-size: 20px; transition: background .18s, color .18s; }
+    .add-button:hover { background: var(--green); color: white; }
+
+    .panel { padding: 19px; border: 1px solid var(--line); border-radius: 14px; background: white; box-shadow: var(--shadow); }
+    .cart-title { display: flex; align-items: center; justify-content: space-between; margin-bottom: 15px; }
+    .cart-title h2 { margin: 0; font-size: 16px; }
+    .count-badge { display: grid; min-width: 23px; height: 23px; place-items: center; padding: 0 6px; border-radius: 50px; background: var(--mint); color: var(--green-dark); font-size: 11px; font-weight: 800; }
+    .cart-empty { padding: 20px 0; color: var(--muted); text-align: center; font-size: 12px; }
+    .cart-empty span { display: block; margin-bottom: 7px; font-size: 25px; }
+    .cart-items { display: grid; gap: 12px; }
+    .cart-item { display: flex; justify-content: space-between; gap: 12px; font-size: 11px; }
+    .cart-item-name { color: #515c53; }
+    .cart-item-price { white-space: nowrap; font-weight: 700; }
+    .cart-divider { height: 1px; margin: 15px 0; background: var(--line); }
+    .cart-total { display: flex; justify-content: space-between; margin-bottom: 15px; font-size: 13px; font-weight: 800; }
+    .checkout-button { width: 100%; padding: 12px; border: 0; border-radius: 9px; background: var(--green); color: white; font-size: 12px; font-weight: 750; transition: background .18s; }
+    .checkout-button:hover:not(:disabled) { background: var(--green-dark); }
+    .checkout-button:disabled { cursor: not-allowed; opacity: .48; }
+    .prototype-note { margin: 10px 0 0; color: #929991; font-size: 10px; line-height: 1.5; text-align: center; }
+
+    .order-panel { margin-top: 23px; padding: 19px; border: 1px solid var(--line); border-radius: 14px; background: white; }
+    .order-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+    .order-top h2 { margin: 0 0 5px; font-size: 15px; }
+    .order-top p { margin: 0; color: var(--muted); font-size: 11px; }
+    .status { padding: 6px 9px; border-radius: 20px; background: #fff3df; color: #a36718; font-size: 10px; font-weight: 750; white-space: nowrap; }
+    .wait-time { display: flex; align-items: baseline; gap: 6px; margin: 18px 0 16px; }
+    .wait-time strong { color: var(--green-dark); font-size: 27px; letter-spacing: -1px; }
+    .wait-time span { color: var(--muted); font-size: 11px; }
+    .progress { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; }
+    .progress-step { height: 4px; border-radius: 4px; background: #e9ece7; }
+    .progress-step.done { background: var(--green); }
+    .progress-labels { display: flex; justify-content: space-between; margin-top: 8px; color: #929991; font-size: 9px; }
+    .order-footnote { margin: 13px 0 0; color: var(--muted); font-size: 10px; line-height: 1.5; }
+    .toast { position: fixed; right: 22px; bottom: 22px; z-index: 5; padding: 13px 17px; border-radius: 10px; background: #263a2e; color: white; box-shadow: var(--shadow); font-size: 12px; opacity: 0; pointer-events: none; transform: translateY(8px); transition: opacity .2s, transform .2s; }
+    .toast.visible { opacity: 1; transform: translateY(0); }
+    footer { padding: 22px 0 0; color: #9aa198; font-size: 10px; text-align: center; }
+
+    @media (max-width: 900px) {
+      .layout { grid-template-columns: 72px minmax(0, 1fr); }
+      .sidebar { padding-right: 9px; padding-left: 9px; }
+      .nav-caption, .nav-link .nav-text, .sidebar-note { display: none; }
+      .nav-link { justify-content: center; padding: 13px 8px; }
+      .nav-icon { width: auto; font-size: 18px; }
+      .content-grid { grid-template-columns: minmax(0, 1fr) 270px; gap: 17px; }
+    }
+    @media (max-width: 680px) {
+      .topbar { height: 64px; padding: 0 18px; }
+      .campus-label { display: none; }
+      .layout { display: block; min-height: calc(100vh - 64px); padding-bottom: 65px; }
+      .sidebar { position: fixed; z-index: 4; right: 0; bottom: 0; left: 0; display: block; padding: 6px 10px; border-top: 1px solid var(--line); border-right: 0; }
+      .nav-list { display: flex; justify-content: space-around; }
+      .nav-link { width: 54px; height: 50px; }
+      .nav-icon { font-size: 19px; }
+      main { padding: 28px 18px 35px; }
+      .welcome { align-items: flex-start; }
+      .date-pill { display: none; }
+      .highlight { align-items: flex-start; padding: 21px; }
+      .highlight-action { gap: 8px; }
+      .highlight-emoji { display: none; }
+      .button-light { padding: 10px 11px; font-size: 10px; white-space: nowrap; }
+      .content-grid { grid-template-columns: 1fr; }
+      .restaurant-list { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+      .restaurant-card { padding: 9px; }
+      .restaurant-art { height: 54px; font-size: 25px; }
+      .restaurant-card h3 { font-size: 11px; }
+      .restaurant-meta { font-size: 9px; }
+      .restaurant-rating { display: none; }
+      .cart-column { display: grid; grid-template-columns: 1fr; gap: 16px; }
+      .order-panel { margin-top: 0; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <a class="brand" href="#accueil" aria-label="SauveTemps, accueil">
+        <span class="brand-mark" aria-hidden="true">⌁</span>
+        <span>Sauve<span>Temps</span></span>
+      </a>
+      <div class="topbar-right">
+        <span class="campus-label">📍 Campus de Montréal</span>
+        <div class="profile"><span class="avatar" aria-hidden="true">AL</span><span>Alex L.</span></div>
+      </div>
+    </header>
+
+    <div class="layout">
+      <aside class="sidebar" aria-label="Navigation principale">
+        <p class="nav-caption">Mon espace</p>
+        <nav class="nav-list">
+          <a class="nav-link active" href="#accueil"><span class="nav-icon" aria-hidden="true">⌂</span><span class="nav-text">Accueil</span></a>
+          <a class="nav-link" href="#restaurants"><span class="nav-icon" aria-hidden="true">▦</span><span class="nav-text">Restaurants</span></a>
+          <a class="nav-link" href="#menu"><span class="nav-icon" aria-hidden="true">☷</span><span class="nav-text">Le menu</span></a>
+          <a class="nav-link" href="#panier"><span class="nav-icon" aria-hidden="true">🛍</span><span class="nav-text">Mon panier</span></a>
+          <a class="nav-link" href="#suivi"><span class="nav-icon" aria-hidden="true">◷</span><span class="nav-text">Suivi commande</span></a>
+        </nav>
+        <div class="sidebar-note">
+          <strong>Une pause bien méritée 🌿</strong>
+          <p>Choisissez votre repas et récupérez-le sans attendre sur le campus.</p>
+        </div>
+      </aside>
+
+      <main id="accueil">
+        <div class="welcome">
+          <div>
+            <p class="eyebrow">Mardi 15 décembre</p>
+            <h1>Bonjour Alex 👋</h1>
+            <p class="welcome-subtitle">Qu’est-ce qui vous ferait plaisir aujourd’hui ?</p>
+          </div>
+          <div class="date-pill">📍 Campus de Montréal</div>
+        </div>
+
+        <section class="highlight" aria-label="Commande en cours">
+          <div class="highlight-copy">
+            <small>Votre pause, en mieux</small>
+            <h2>Un bon repas, sans faire la file.</h2>
+            <p>Commandez maintenant et profitez pleinement de votre pause.</p>
+          </div>
+          <div class="highlight-action">
+            <span class="highlight-emoji" aria-hidden="true">🥗</span>
+            <a class="button-light" href="#restaurants">Découvrir les restaurants&nbsp; →</a>
+          </div>
+        </section>
+
+        <div class="content-grid">
+          <div>
+            <section class="section" id="restaurants">
+              <div class="section-heading">
+                <h2>Restaurants du campus</h2>
+                <a href="#menu">Voir le menu ↓</a>
+              </div>
+              <p class="section-subtitle">Des options gourmandes à quelques pas de vous.</p>
+              <div class="restaurant-list">
+                <article class="restaurant-card selected">
+                  <div class="restaurant-art" aria-hidden="true">🍲</div>
+                  <h3>Le Comptoir</h3>
+                  <span class="restaurant-meta">Pavillon principal</span><span class="restaurant-rating">★ 4,8</span>
+                </article>
+                <article class="restaurant-card">
+                  <div class="restaurant-art" aria-hidden="true">🥪</div>
+                  <h3>Pause &amp; Go</h3>
+                  <span class="restaurant-meta">Bibliothèque</span><span class="restaurant-rating">★ 4,6</span>
+                </article>
+                <article class="restaurant-card">
+                  <div class="restaurant-art" aria-hidden="true">🍜</div>
+                  <h3>Le Bol Vert</h3>
+                  <span class="restaurant-meta">Pavillon des arts</span><span class="restaurant-rating">★ 4,7</span>
+                </article>
+              </div>
+            </section>
+
+            <section class="section" id="menu">
+              <div class="section-heading">
+                <h2>Au menu du Comptoir</h2>
+                <a href="#panier">Ajouter au panier ↓</a>
+              </div>
+              <p class="section-subtitle">Préparé sur place, avec des ingrédients frais.</p>
+              <div class="menu-list">
+                <article class="meal-card">
+                  <div class="meal-art" aria-hidden="true">🥙</div>
+                  <div class="meal-info"><h3>Bol méditerranéen</h3><p>Quinoa, légumes grillés, feta et sauce citronnée</p><div class="meal-price">12,50 $</div></div>
+                  <button class="add-button" type="button" data-name="Bol méditerranéen" data-price="12.50" aria-label="Ajouter Bol méditerranéen au panier">+</button>
+                </article>
+                <article class="meal-card">
+                  <div class="meal-art" aria-hidden="true">🍔</div>
+                  <div class="meal-info"><h3>Burger maison</h3><p>Bœuf local, cheddar, laitue et pommes de terre</p><div class="meal-price">14,00 $</div></div>
+                  <button class="add-button" type="button" data-name="Burger maison" data-price="14.00" aria-label="Ajouter Burger maison au panier">+</button>
+                </article>
+                <article class="meal-card">
+                  <div class="meal-art" aria-hidden="true">🥗</div>
+                  <div class="meal-info"><h3>Salade du jardin</h3><p>Jeunes pousses, avocat, pois chiches et herbes fraîches</p><div class="meal-price">11,00 $</div></div>
+                  <button class="add-button" type="button" data-name="Salade du jardin" data-price="11.00" aria-label="Ajouter Salade du jardin au panier">+</button>
+                </article>
+              </div>
+            </section>
+          </div>
+
+          <div class="cart-column">
+            <section class="panel section" id="panier" aria-labelledby="cart-heading">
+              <div class="cart-title">
+                <h2 id="cart-heading">Votre panier</h2>
+                <span class="count-badge" id="cart-count" aria-live="polite">0</span>
+              </div>
+              <div class="cart-empty" id="cart-empty"><span aria-hidden="true">🛍️</span>Votre panier est encore vide.<br>Ajoutez un plat pour commencer.</div>
+              <div class="cart-items" id="cart-items" aria-live="polite"></div>
+              <div class="cart-divider"></div>
+              <div class="cart-total"><span>Total</span><span id="cart-total">0,00 $</span></div>
+              <button class="checkout-button" id="checkout-button" type="button" disabled>Continuer ma commande</button>
+              <p class="prototype-note">Le paiement sera connecté par l’équipe dans une prochaine étape.</p>
+            </section>
+
+            <section class="order-panel section" id="suivi" aria-labelledby="order-heading">
+              <div class="order-top">
+                <div><h2 id="order-heading">Suivi de commande</h2><p>Commande #ST-2048 · Le Comptoir</p></div>
+                <span class="status">En préparation</span>
+              </div>
+              <div class="wait-time"><strong>12 min</strong><span>temps d’attente estimé</span></div>
+              <div class="progress" aria-label="Commande en préparation, 2 étapes sur 4">
+                <span class="progress-step done"></span><span class="progress-step done"></span><span class="progress-step"></span><span class="progress-step"></span>
+              </div>
+              <div class="progress-labels"><span>Reçue</span><span>En cuisine</span><span>Prête</span><span>Retirée</span></div>
+              <p class="order-footnote">Une notification vous préviendra dès que votre repas sera prêt.</p>
+            </section>
+          </div>
+        </div>
+        <footer>Projet de classe D4App · SauveTemps</footer>
+      </main>
+    </div>
+  </div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      var cart = {};
+      var buttons = document.querySelectorAll(".add-button");
+      var count = document.getElementById("cart-count");
+      var items = document.getElementById("cart-items");
+      var empty = document.getElementById("cart-empty");
+      var total = document.getElementById("cart-total");
+      var checkout = document.getElementById("checkout-button");
+      var toast = document.getElementById("toast");
+      var toastTimer;
+
+      function formatPrice(value) {
+        return value.toFixed(2).replace(".", ",") + " $";
+      }
+
+      function renderCart() {
+        var quantity = 0;
+        var sum = 0;
+        items.textContent = "";
+
+        Object.keys(cart).forEach(function (name) {
+          var entry = cart[name];
+          quantity += entry.quantity;
+          sum += entry.price * entry.quantity;
+
+          var row = document.createElement("div");
+          row.className = "cart-item";
+          var label = document.createElement("span");
+          label.className = "cart-item-name";
+          label.textContent = entry.quantity + " × " + name;
+          var price = document.createElement("span");
+          price.className = "cart-item-price";
+          price.textContent = formatPrice(entry.price * entry.quantity);
+          row.appendChild(label);
+          row.appendChild(price);
+          items.appendChild(row);
+        });
+
+        count.textContent = String(quantity);
+        total.textContent = formatPrice(sum);
+        empty.hidden = quantity > 0;
+        checkout.disabled = quantity === 0;
+      }
+
+      function showToast(message) {
+        toast.textContent = message;
+        toast.classList.add("visible");
+        window.clearTimeout(toastTimer);
+        toastTimer = window.setTimeout(function () {
+          toast.classList.remove("visible");
+        }, 2600);
+      }
+
+      buttons.forEach(function (button) {
+        button.addEventListener("click", function () {
+          var name = button.getAttribute("data-name");
+          var price = Number(button.getAttribute("data-price"));
+          if (!Number.isFinite(price) || price <= 0 || !name) {
+            showToast("Impossible d’ajouter cet article.");
+            return;
+          }
+          if (!cart[name]) cart[name] = { price: price, quantity: 0 };
+          cart[name].quantity += 1;
+          renderCart();
+          showToast(name + " ajouté au panier");
+        });
+      });
+
+      checkout.addEventListener("click", function () {
+        showToast("Maquette d’interface : le paiement sera ajouté par l’équipe.");
+      });
+
+      document.querySelectorAll(".nav-link").forEach(function (link) {
+        link.addEventListener("click", function () {
+          document.querySelectorAll(".nav-link").forEach(function (item) {
+            item.classList.remove("active");
+          });
+          link.classList.add("active");
+        });
+      });
+    }());
+  </script>
+</body>
+</html>
