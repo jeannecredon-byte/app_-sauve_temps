@@ -26,3 +26,29 @@
       }
     });
   </script>
+  <div id="liste"></div>
+  <h2 id="choix"></h2>
+  <script>
+    // Restaurants du campus
+    const restaurants = [
+      { nom: "Café Central", localisation: "Pavillon A" },
+      { nom: "La Cantine", localisation: "Pavillon B" }
+    ];
+    // Remplace la fonction : affiche les restaurants après la connexion
+    function connexionReussie() {
+      document.getElementById("formulaire").hidden = true;
+      document.getElementById("message").textContent = "Choisissez un restaurant :";
+      const liste = document.getElementById("liste");
+      liste.replaceChildren();
+      restaurants.forEach((r) => {
+        const bouton = document.createElement("button");
+        bouton.textContent = r.nom;
+        bouton.addEventListener("click", () => {
+          document.getElementById("choix").textContent = r.nom + " - " + r.localisation;
+        });
+        liste.append(bouton);
+      });
+    }
+  </script>
+</body>
+</html>
