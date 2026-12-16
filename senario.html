@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Scénario 4 – Préparation en cuisine et notification push</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --card: #ffffff;
+      --primary: #1d4ed8;
+      --primary-hover: #1e40af;
+      --success: #15803d;
+      --warning: #b45309;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #64748b;
+    }
+
+    * {
+      box-sizing: border-box;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    body {
+      margin: 0;
+      padding: 24px;
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    .container {
+      max-width: 980px;
+      margin: 0 auto;
+    }
+
+    h1 {
+      margin: 0 0 8px;
+      font-size: 1.6rem;
+    }
+
+    .subtitle {
+      margin: 0 0 24px;
+      color: var(--muted);
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+    }
+
+    .card h2 {
+      margin: 0 0 12px;
+      font-size: 1.1rem;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      background: #e0e7ff;
+      color: var(--primary);
+      margin-bottom: 12px;
+    }
+
+    .badge.pret {
+      background: #dcfce7;
+      color: var(--success);
+    }
+
+    .badge.preparation {
+      background: #fef3c7;
+      color: var(--warning);
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    button {
+      border: none;
+      border-radius: 8px;
+      padding: 8px 14px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      background: var(--primary);
+      color: #fff;
+      transition: background 0.15s ease;
+    }
+
+    button:hover {
+      background: var(--primary-hover);
+    }
+
+    button.secondary {
+      background: #e2e8f0;
+      color: var(--text);
+    }
+
+    button.secondary:hover {
+      background: #cbd5e1;
+    }
+
+    button.small {
+      padding: 5px 10px;
+      font-size: 0.8rem;
+    }
+
+    .notif-item {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      margin-bottom: 10px;
+      background: #fff;
+    }
+
+    .notif-item.non-lue {
+      border-left: 4px solid var(--primary);
+      background: #f8faff;
+    }
+
+    .notif-meta {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .notif-message {
+      margin: 0 0 8px;
+      font-size: 0.95rem;
+    }
+
+    .empty {
+      color: var(--muted);
+      font-style: italic;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Scénario 4 – Préparation en cuisine et notification push</h1>
+    <p class="subtitle">Mise à jour du statut d'une commande par le restaurateur et envoi automatique de notifications push.</p>
+
+    <div class="grid" id="commandes-container"></div>
+
+    <div class="card">
+      <h2>Notifications push (Client)</h2>
+      <div id="notifications-container"></div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * Liste des statuts autorisés pour une commande dans le flux cuisine.
+     */
+    const STATUTS_COMMANDE = Object.freeze({
+      EN_ATTENTE: "En attente",
+      EN_PREPARATION: "En préparation",
+      PRETE: "Prête"
+    });
+
+    /**
+     * Représente une commande client prise en charge en cuisine.
+     */
+    class Commande {
+      /**
+       * @param {string} id - Identifiant unique de la commande.
+       * @param {string} clientNom - Nom du client destinataire de la notification.
+       * @param {string[]} articles - Liste des articles commandés.
+       * @param {string} [statut] - Statut initial de la commande.
+       */
+      constructor(id, clientNom, articles, statut = STATUTS_COMMANDE.EN_ATTENTE) {
+        this.id = id;
+        this.clientNom = clientNom;
+        this.articles = articles;
+        this.statut = statut;
+        this.misAJourLe = new Date().toLocaleTimeString("fr-CA");
+      }
+
+      /**
+       * Met à jour le statut interne de la commande et horodate le changement.
+       * @param {string} nouveauStatut - Nouveau statut à appliquer.
+       * @returns {string} Le statut mis à jour.
+       */
+      mettreAJourStatut(nouveauStatut) {
+        const valeursValides = Object.values(STATUTS_COMMANDE);
+        if (!valeursValides.includes(nouveauStatut)) {
+          throw new Error(`Statut invalide : ${nouveauStatut}`);
+        }
+        this.statut = nouveauStatut;
+        this.misAJourLe = new Date().toLocaleTimeString("fr-CA");
+        return this.statut;
+      }
+    }
+
+    /**
+     * Gère les notifications push envoyées aux clients.
+     */
+    class ServiceNotification {
+      constructor() {
+        /** @type {Array<{id: string, commandeId: string, destinataire: string, message: string, lue: boolean, dateEnvoi: string}>} */
+        this.notifications = [];
+      }
+
+      /**
+       * Crée et envoie une notification push pour une commande.
+       * @param {Commande} commande - Commande concernée.
+       * @param {string} nouveauStatut - Statut déclenchant la notification.
+       * @returns {object} La notification créée.
+       */
+      envoyerNotificationPush(commande, nouveauStatut) {
+        const notification = {
+          id: `NOTIF-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+          commandeId: commande.id,
+          destinataire: commande.clientNom,
+          message: `Commande #${commande.id} : votre commande est maintenant "${nouveauStatut}".`,
+          lue: false,
+          dateEnvoi: new Date().toLocaleTimeString("fr-CA")
+        };
+
+        this.notifications.unshift(notification);
+        return notification;
+      }
+
+      /**
+       * Marque une notification spécifique comme lue.
+       * @param {string} notificationId - Identifiant de la notification.
+       * @returns {boolean} True si la notification a été trouvée et marquée comme lue.
+       */
+      marquerCommeLue(notificationId) {
+        const cible = this.notifications.find((n) => n.id === notificationId);
+        if (!cible) {
+          return false;
+        }
+        cible.lue = true;
+        return true;
+      }
+    }
+
+    /**
+     * Représente le restaurateur / l'équipe en cuisine qui pilote les commandes.
+     */
+    class Restaurateur {
+      /**
+       * @param {string} nom - Nom du restaurant ou du responsable cuisine.
+       * @param {ServiceNotification} serviceNotification - Service chargé des notifications push.
+       */
+      constructor(nom, serviceNotification) {
+        this.nom = nom;
+        this.serviceNotification = serviceNotification;
+      }
+
+      /**
+       * Modifie le statut d'une commande et déclenche l'envoi d'une notification push.
+       * @param {Commande} commande - Commande à modifier.
+       * @param {string} nouveauStatut - Nouveau statut souhaité.
+       */
+      modifierStatut(commande, nouveauStatut) {
+        commande.mettreAJourStatut(nouveauStatut);
+        this.serviceNotification.envoyerNotificationPush(commande, nouveauStatut);
+        restituerInterface();
+      }
+    }
+
+    // Initialisation des données de démonstration
+    const serviceNotification = new ServiceNotification();
+    const restaurateur = new Restaurateur("Cuisine Sauve-Temps", serviceNotification);
+
+    const commandes = [
+      new Commande("CMD-101", "Jeanne", ["Burger maison", "Frites"], STATUTS_COMMANDE.EN_ATTENTE),
+      new Commande("CMD-102", "Alex", ["Bol poulet", "Jus d'orange"], STATUTS_COMMANDE.EN_PREPARATION)
+    ];
+
+    /**
+     * Retourne la classe CSS associée au statut pour l'affichage visuel.
+     * @param {string} statut
+     * @returns {string}
+     */
+    function obtenirClasseBadge(statut) {
+      if (statut === STATUTS_COMMANDE.PRETE) return "badge pret";
+      if (statut === STATUTS_COMMANDE.EN_PREPARATION) return "badge preparation";
+      return "badge";
+    }
+
+    /**
+     * Met à jour l'affichage des cartes de commandes et de la liste des notifications.
+     */
+    function restituerInterface() {
+      const commandesEl = document.getElementById("commandes-container");
+      const notifsEl = document.getElementById("notifications-container");
+
+      commandesEl.innerHTML = commandes
+        .map(
+          (cmd) => `
+          <div class="card">
+            <h2>Commande #${cmd.id} — ${cmd.clientNom}</h2>
+            <span class="${obtenirClasseBadge(cmd.statut)}">${cmd.statut}</span>
+            <p><strong>Articles :</strong> ${cmd.articles.join(", ")}</p>
+            <p class="notif-meta">Dernière mise à jour : ${cmd.misAJourLe}</p>
+            <div class="actions">
+              <button onclick="restaurateur.modifierStatut(trouverCommande('${cmd.id}'), '${STATUTS_COMMANDE.EN_PREPARATION}')">
+                En préparation
+              </button>
+              <button onclick="restaurateur.modifierStatut(trouverCommande('${cmd.id}'), '${STATUTS_COMMANDE.PRETE}')">
+                Prête
+              </button>
+              <button class="secondary" onclick="restaurateur.modifierStatut(trouverCommande('${cmd.id}'), '${STATUTS_COMMANDE.EN_ATTENTE}')">
+                En attente
+              </button>
+            </div>
+          </div>
+        `
+        )
+        .join("");
+
+      if (serviceNotification.notifications.length === 0) {
+        notifsEl.innerHTML = `<p class="empty">Aucune notification push envoyée pour le moment. Change le statut d'une commande ci-dessus.</p>`;
+        return;
+      }
+
+      notifsEl.innerHTML = serviceNotification.notifications
+        .map(
+          (notif) => `
+          <div class="notif-item ${notif.lue ? "" : "non-lue"}">
+            <div class="notif-meta">
+              Pour <strong>${notif.destinataire}</strong> • ${notif.dateEnvoi} • ${notif.lue ? "Lue" : "Non lue"}
+            </div>
+            <p class="notif-message">${notif.message}</p>
+            ${
+              notif.lue
+                ? ""
+                : `<button class="small" onclick="marquerNotifLue('${notif.id}')">Marquer comme lue</button>`
+            }
+          </div>
+        `
+        )
+        .join("");
+    }
+
+    /**
+     * Recherche une commande par son identifiant.
+     * @param {string} id
+     * @returns {Commande | undefined}
+     */
+    function trouverCommande(id) {
+      return commandes.find((c) => c.id === id);
+    }
+
+    /**
+     * Marque une notification comme lue via ServiceNotification et rafraîchit l'écran.
+     * @param {string} id
+     */
+    function marquerNotifLue(id) {
+      serviceNotification.marquerCommeLue(id);
+      restituerInterface();
+    }
+
+    // Premier rendu au chargement de la page
+    restituerInterface();
+  </script>
+</body>
+</html>// Scénario 4 : notification push et marquerCommeLue validés
