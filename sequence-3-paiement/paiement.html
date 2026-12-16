@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Coupe-file - Paiement</title>
+
+    <style>
+
+    * {
+        box-sizing: border-box;
+    }
+
+    body {
+        font-family: Arial, sans-serif;
+        background-color: #f4f6f8;
+        max-width: 600px;
+        margin: 30px auto;
+        padding: 20px;
+        color: #222;
+    }
+
+    h1 {
+        color: #176b45;
+        text-align: center;
+    }
+
+    h2 {
+        text-align: center;
+    }
+
+    section {
+        background-color: white;
+        padding: 20px;
+        margin-bottom: 15px;
+        border-radius: 12px;
+        box-shadow: 0 2px 8px #00000015;
+    }
+
+    input[type="text"] {
+        width: 100%;
+        padding: 12px;
+        border: 1px solid #ccc;
+        border-radius: 6px;
+        margin-bottom: 10px;
+    }
+
+    input[type="radio"] {
+        margin: 10px;
+        accent-color: #176b45;
+    }
+
+    button {
+        background-color: #176b45;
+        color: white;
+        padding: 12px;
+        border: none;
+        border-radius: 6px;
+        cursor: pointer;
+        width: 100%;
+        font-size: 16px;
+    }
+
+    button:hover {
+        background-color: #105234;
+    }
+
+    button:disabled {
+        background-color: #999;
+        cursor: not-allowed;
+    }
+
+    #montantTotal {
+        font-size: 24px;
+        font-weight: bold;
+        color: #176b45;
+    }
+
+    #statut {
+        font-weight: bold;
+    }
+
+    #messagePromo, #messagePaiement {
+        font-weight: bold;
+    }
+
+</style>
+
+</head>
+
+<body>
+
+    <h1>Coupe-file</h1>
+    <h2>Paiement de la commande</h2>
+
+    <!-- Résumé de la commande -->
+    <section>
+        <h3>Résumé de la commande</h3>
+
+        <p>Montant initial : <span id="montantInitial">20.00</span> $</p>
+        <p>Réduction : <span id="reduction">0.00</span> $</p>
+        <p>Total : <span id="montantTotal">20.00</span> $</p>
+    </section>
+
+    <!-- Application facultative d'un code promo -->
+    <section>
+        <h3>Code promotionnel</h3>
+
+        <input type="text" id="codePromo" placeholder="Entrer un code promo">
+
+        <button type="button" onclick="appliquerCodePromo()">
+            Appliquer
+        </button>
+
+        <p id="messagePromo"></p>
+    </section>
+
+    <!-- Sélection du mode de paiement -->
+    <section>
+        <h3>Mode de paiement</h3>
+
+        <input type="radio" id="carte" name="paiement" value="carte" checked>
+        <label for="carte">Carte bancaire</label>
+
+        <br>
+
+        <input type="radio" id="mobile" name="paiement" value="mobile">
+        <label for="mobile">Portefeuille mobile</label>
+    </section>
+
+    <!-- Validation du paiement -->
+    <section>
+        <button type="button" onclick="validerPaiement()">
+            Confirmer le paiement
+        </button>
+
+        <p id="messagePaiement"></p>
+
+        <p>Statut : <span id="statut">En attente de paiement</span></p>
+    </section>
+
+<script>
+
+    let montantInitial = 20.00;
+    let reduction = 0;
+
+    // Vérifie la validité du code promotionnel
+    function verifierValidite(code) {
+        return code === "CAMPUS10";
+    }
+
+    // Calcule une réduction de 10 %
+    function appliquerReduction() {
+        reduction = montantInitial * 0.10;
+    }
+
+    // Recalcule et affiche le total de la commande
+    function calculerTotal() {
+        let total = montantInitial - reduction;
+
+        document.getElementById("reduction").textContent =
+            reduction.toFixed(2);
+
+        document.getElementById("montantTotal").textContent =
+            total.toFixed(2);
+    }
+
+    // Gère l'application du code promotionnel
+    function appliquerCodePromo() {
+        // Normalise le code promo pour éviter les erreurs de saisie
+        let code = document.getElementById("codePromo").value.trim().toUpperCase();
+        let message = document.getElementById("messagePromo");
+
+        if (verifierValidite(code)) {
+            appliquerReduction();
+            message.textContent = "Code promo valide !";
+            message.style.color = "green";
+        } else {
+            reduction = 0;
+            message.textContent = "Code promo invalide !";
+            message.style.color = "red";
+        }
+
+        calculerTotal();
+    }
+
+    // Effectue un paiement par carte bancaire
+function payerParCarte() {
+    return traiterPaiement("Carte bancaire");
+}
+
+// Effectue un paiement par portefeuille mobile
+function payerParPortefeuilleMobile() {
+    return traiterPaiement("Portefeuille mobile");
+}
+
+// Simule le traitement du paiement
+function traiterPaiement(mode) {
+    let total = montantInitial - reduction;
+
+    if (total > 0) {
+        return confirmerPaiement(mode);
+    }
+
+    return false;
+}
+
+
+// Simule l'acceptation ou le refus du paiement
+function confirmerPaiement(mode) {
+
+    let accepte = confirm(
+        "Simuler un paiement accepté par " + mode + " ?"
+    );
+
+    return accepte;
+}
+
+// Vérifie le résultat du paiement
+function verifierPaiement(resultat) {
+    return resultat === true;
+}
+
+let commandePayee = false;
+
+// Modifie le statut de la commande
+function modifierStatut(statut) {
+    document.getElementById("statut").textContent = statut;
+}
+
+// Valide le paiement selon le mode sélectionné
+function validerPaiement() {
+
+    let message = document.getElementById("messagePaiement");
+
+    // Empêche un deuxième paiement
+    if (commandePayee) {
+        message.textContent = "Cette commande est déjà payée.";
+        return;
+    }
+
+    let mode = document.querySelector(
+        'input[name="paiement"]:checked'
+    ).value;
+
+    let resultat;
+
+    if (mode === "carte") {
+        resultat = payerParCarte();
+    } else {
+        resultat = payerParPortefeuilleMobile();
+    }
+
+    // Vérifie le résultat de la transaction
+    if (verifierPaiement(resultat)) {
+
+        modifierStatut("Payée");
+        commandePayee = true;
+
+        message.textContent = "Paiement réussi !";
+        message.style.color = "green";
+
+        document.getElementById("codePromo").disabled = true;
+        document.querySelector(
+            'button[onclick="appliquerCodePromo()"]'
+        ).disabled = true;
+
+    } else {
+
+        message.textContent = "Paiement refusé. Réessayez.";
+        message.style.color = "red";
+    }
+}
+
+</script>
+
+</body>
+
+
+
+</html>
