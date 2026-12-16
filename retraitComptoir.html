@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Retrait au comptoir</title>
+  <style>
+    :root {
+      color-scheme: light;
+      font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+      color: #17233b;
+      background: #f3f6fb;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 32px 16px;
+    }
+
+    main {
+      width: min(100%, 760px);
+      margin: 0 auto;
+    }
+
+    h1 {
+      margin: 0 0 8px;
+      font-size: clamp(1.6rem, 5vw, 2rem);
+    }
+
+    .intro,
+    .muted {
+      color: #53627a;
+      line-height: 1.55;
+    }
+
+    .panels {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 18px;
+      margin-top: 24px;
+    }
+
+    .card {
+      padding: 24px;
+      border: 1px solid #dce4f0;
+      border-radius: 16px;
+      background: #fff;
+      box-shadow: 0 12px 32px rgb(23 35 59 / 8%);
+    }
+
+    h2 {
+      margin: 0 0 16px;
+      font-size: 1.2rem;
+    }
+
+    .order {
+      margin-bottom: 18px;
+      padding: 14px;
+      border-radius: 12px;
+      background: #f3f6fb;
+    }
+
+    .label {
+      display: block;
+      margin-bottom: 4px;
+      color: #53627a;
+      font-size: .9rem;
+    }
+
+    .value {
+      font-weight: 700;
+    }
+
+    label {
+      display: block;
+      margin-bottom: 6px;
+      font-weight: 650;
+    }
+
+    input {
+      width: 100%;
+      min-height: 44px;
+      margin-bottom: 12px;
+      padding: 9px 11px;
+      border: 1px solid #9aabc3;
+      border-radius: 9px;
+      font: inherit;
+      text-transform: uppercase;
+    }
+
+    button {
+      min-height: 44px;
+      padding: 10px 16px;
+      border: 0;
+      border-radius: 10px;
+      background: #244b91;
+      color: #fff;
+      font: inherit;
+      font-weight: 650;
+      cursor: pointer;
+    }
+
+    button:disabled {
+      cursor: not-allowed;
+      opacity: .55;
+    }
+
+    button:focus-visible,
+    input:focus-visible {
+      outline: 3px solid #f0b429;
+      outline-offset: 3px;
+    }
+
+    .feedback {
+      min-height: 3em;
+      margin-bottom: 0;
+    }
+
+    .feedback.error {
+      color: #a32323;
+    }
+
+    .feedback.success {
+      color: #17653a;
+    }
+
+    @media (max-width: 620px) {
+      .panels {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Retrait de la commande au comptoir</h1>
+    <p class="intro">Présentez votre confirmation au restaurateur, puis faites valider le retrait.</p>
+
+    <div class="panels">
+      <section class="card" aria-labelledby="student-title">
+        <h2 id="student-title">Étudiant</h2>
+        <div class="order">
+          <span class="label">Commande prête</span>
+          <span class="value">CMD-005</span>
+        </div>
+        <form id="confirmation-form">
+          <label for="confirmation-code">Code de confirmation</label>
+          <input id="confirmation-code" name="confirmation-code" value="CAMPUS-504" autocomplete="off" required>
+          <button id="present-button" type="submit">Présenter la confirmation</button>
+        </form>
+        <p id="student-feedback" class="muted feedback" role="status" aria-live="polite">Votre commande est prête à être récupérée.</p>
+      </section>
+
+      <section class="card" aria-labelledby="restaurant-title">
+        <h2 id="restaurant-title">Restaurateur</h2>
+        <div class="order">
+          <span class="label">Statut de la commande</span>
+          <span id="order-status" class="value" role="status" aria-live="polite">Prête</span>
+        </div>
+        <button id="validate-button" type="button" disabled>Valider le retrait</button>
+        <p id="restaurant-feedback" class="muted feedback" aria-live="polite">En attente de la confirmation de l'étudiant.</p>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    const expectedCode = "CAMPUS-504";
+    let confirmationPresented = false;
+    let orderRetrieved = false;
+
+    const confirmationForm = document.querySelector("#confirmation-form");
+    const confirmationCode = document.querySelector("#confirmation-code");
+    const presentButton = document.querySelector("#present-button");
+    const validateButton = document.querySelector("#validate-button");
+    const orderStatus = document.querySelector("#order-status");
+    const studentFeedback = document.querySelector("#student-feedback");
+    const restaurantFeedback = document.querySelector("#restaurant-feedback");
+
+    confirmationForm.addEventListener("submit", (event) => {
+      event.preventDefault();
+      if (orderRetrieved) {
+        return;
+      }
+
+      const enteredCode = confirmationCode.value.trim().toUpperCase();
+      if (enteredCode !== expectedCode) {
+        confirmationPresented = false;
+        validateButton.disabled = true;
+        studentFeedback.textContent = "Code invalide. Vérifiez votre confirmation et réessayez.";
+        studentFeedback.className = "feedback error";
+        restaurantFeedback.textContent = "En attente d'une confirmation valide.";
+        return;
+      }
+
+      confirmationPresented = true;
+      validateButton.disabled = false;
+      studentFeedback.textContent = "Confirmation présentée au restaurateur.";
+      studentFeedback.className = "feedback success";
+      restaurantFeedback.textContent = "Confirmation reçue. Vous pouvez valider le retrait.";
+      restaurantFeedback.className = "feedback";
+    });
+
+    validateButton.addEventListener("click", () => {
+      if (!confirmationPresented || orderRetrieved) {
+        return;
+      }
+
+      orderRetrieved = true;
+      orderStatus.textContent = "Récupérée";
+      validateButton.disabled = true;
+      presentButton.disabled = true;
+      confirmationCode.disabled = true;
+      studentFeedback.textContent = "Retrait confirmé. Bonne dégustation !";
+      studentFeedback.className = "feedback success";
+      restaurantFeedback.textContent = "Retrait validé : la commande est maintenant récupérée.";
+      restaurantFeedback.className = "feedback success";
+    });
+  </script>
+</body>
+</html>
