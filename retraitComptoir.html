@@ -180,6 +180,7 @@
     const studentFeedback = document.querySelector("#student-feedback");
     const restaurantFeedback = document.querySelector("#restaurant-feedback");
 
+    // Le restaurateur ne peut valider le retrait qu'après un code valide.
     confirmationForm.addEventListener("submit", (event) => {
       event.preventDefault();
       if (orderRetrieved) {
@@ -204,6 +205,7 @@
       restaurantFeedback.className = "feedback";
     });
 
+    // Une commande récupérée est verrouillée pour empêcher une seconde validation.
     validateButton.addEventListener("click", () => {
       if (!confirmationPresented || orderRetrieved) {
         return;
