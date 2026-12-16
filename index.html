@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<!--
+  Scénario 2 — Composition du panier et personnalisation
+  Application de commande de repas sur le campus.
+
+  Cette page implémente le diagramme de séquence du scénario 2 :
+  l'étudiant consulte le menu du restaurant choisi, ajoute des repas
+  au panier (fragment « loop »), peut personnaliser un repas
+  (fragment « opt »), puis le total est calculé et la commande
+  est confirmée.
+
+  Les classes et les méthodes portent les mêmes noms que dans le
+  diagramme de classes de l'équipe, pour garder la cohérence entre
+  la conception et le code.
+-->
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <title>Commande de repas sur le campus — Panier</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 2rem; background: #faf7f2; color: #222; }
+    h1 { color: #b3541e; }
+    .colonnes { display: flex; gap: 2rem; flex-wrap: wrap; }
+    section { background: white; border: 1px solid #ddd; border-radius: 8px; padding: 1rem 1.5rem; min-width: 320px; }
+    .repas { display: flex; justify-content: space-between; align-items: center; padding: 0.4rem 0; border-bottom: 1px solid #eee; }
+    button { background: #b3541e; color: white; border: none; border-radius: 6px; padding: 0.35rem 0.8rem; cursor: pointer; }
+    button:disabled { background: #bbb; cursor: not-allowed; }
+    input[type="text"] { width: 130px; padding: 0.3rem; }
+    #total { font-weight: bold; font-size: 1.1rem; }
+    #message { color: green; font-weight: bold; }
+  </style>
+</head>
+<body>
+  <h1>Commande de repas sur le campus</h1>
+  <p id="restaurant"></p>
+
+  <div class="colonnes">
+    <!-- Étape 1 du diagramme : consultation du menu -->
+    <section>
+      <h2>Menu</h2>
+      <div id="menu"></div>
+      <p><small>Personnalisation (optionnelle) :
+        <input type="text" id="personnalisation" placeholder="ex. sans oignons"></small></p>
+    </section>
+
+    <!-- Étapes 2 à 5 : panier, total et confirmation -->
+    <section>
+      <h2>Panier</h2>
+      <div id="panier"><p>Le panier est vide.</p></div>
+      <p id="total">Total : 0,00 $</p>
+      <button id="confirmer">Confirmer la commande</button>
+      <p id="message"></p>
+    </section>
+  </div>
+
+  <script>
+    // ---------- Classes (mêmes noms que le diagramme de classes) ----------
+
+    // Un repas proposé dans le menu d'un restaurant.
+    class Repas {
+      constructor(nom, prix, disponible = true) {
+        this.nom = nom;
+        this.prix = prix;
+        this.disponible = disponible;
+      }
+      // Retourne true si le repas peut encore être commandé.
+      verifierDisponibilite() {
+        return this.disponible;
+      }
+    }
+
+    // Le menu d'un restaurant : la liste des repas proposés.
+    class Menu {
+      constructor() {
+        this.repas = [];
+      }
+      ajouterRepas(repas) {
+        this.repas.push(repas);
+      }
+    }
+
+    // Un restaurant du campus, avec son nom, sa localisation et son menu.
+    class Restaurant {
+      constructor(nom, localisation) {
+        this.nom = nom;
+        this.localisation = localisation;
+        this.menu = new Menu();
+      }
+    }
+
+    // Une ligne du panier : un repas, sa quantité et son prix unitaire.
+    // Le prix unitaire est copié au moment de l'ajout, pour que le
+    // sous-total ne change pas si le prix du menu change ensuite.
+    class LigneCommande {
+      constructor(repas, quantite, personnalisation = null) {
+        this.repas = repas;
+        this.quantite = quantite;
+        this.prixUnitaire = repas.prix;
+        // Fragment « opt » du diagramme : personnalisation facultative.
+        this.personnalisation = personnalisation;
+      }
+      // Sous-total de la ligne : quantité × prix unitaire.
+      calculerSousTotal() {
+        return this.quantite * this.prixUnitaire;
+      }
+    }
+
+    // La commande sert de panier pendant le scénario 2.
+    // Elle contient des lignes de commande (composition, comme dans
+    // le diagramme de classes).
+    class Commande {
+      constructor(restaurant) {
+        this.restaurant = restaurant;
+        this.lignes = [];
+        this.statut = "En composition";
+      }
+
+      // Ajoute un repas au panier. C'est l'action répétée par le
+      // fragment « loop » du diagramme de séquence. La disponibilité
+      // est vérifiée avant l'ajout : un repas épuisé n'entre pas
+      // dans le panier. Retourne true si l'ajout a réussi.
+      ajouterRepas(repas, quantite = 1, personnalisation = null) {
+        if (!repas.verifierDisponibilite()) {
+          return false;
+        }
+        this.lignes.push(new LigneCommande(repas, quantite, personnalisation));
+        return true;
+      }
+
+      // Total du panier : somme des sous-totaux de toutes les lignes.
+      calculerTotal() {
+        return this.lignes.reduce((somme, ligne) => somme + ligne.calculerSousTotal(), 0);
+      }
+
+      // Confirme la commande : le panier devient une vraie commande.
+      // Un panier vide ne peut pas être confirmé.
+      confirmerCommande() {
+        if (this.lignes.length === 0) {
+          return false;
+        }
+        this.statut = "Confirmée";
+        return true;
+      }
+    }
+
+    // ---------- Démonstration, pas à pas comme le diagramme ----------
+
+    // Le restaurant choisi au scénario 1, avec son menu.
+    const restaurant = new Restaurant("Cafétéria du pavillon A", "Pavillon A, rez-de-chaussée");
+    const repasDuMenu = [
+      new Repas("Poulet grillé et riz", 12.50),
+      new Repas("Salade César", 9.75),
+      new Repas("Soupe du jour", 5.25, false), // épuisée
+      new Repas("Jus d'orange", 3.50)
+    ];
+    repasDuMenu.forEach(repas => restaurant.menu.ajouterRepas(repas));
+
+    // L'application crée la commande, qui sert de panier.
+    const commande = new Commande(restaurant);
+
+    document.getElementById("restaurant").textContent =
+      restaurant.nom + " — " + restaurant.localisation;
+
+    // Affichage du menu : chaque repas a un bouton « Ajouter ».
+    // Un repas épuisé a son bouton désactivé (verifierDisponibilite).
+    const zoneMenu = document.getElementById("menu");
+    restaurant.menu.repas.forEach(repas => {
+      const ligne = document.createElement("div");
+      ligne.className = "repas";
+      const disponible = repas.verifierDisponibilite();
+      ligne.innerHTML =
+        "<span>" + repas.nom + " — " + repas.prix.toFixed(2) + " $" +
+        (disponible ? "" : " (épuisé)") + "</span>";
+      const bouton = document.createElement("button");
+      bouton.textContent = "Ajouter";
+      bouton.disabled = !disponible;
+      // Fragment « loop » : chaque clic ajoute un repas au panier.
+      // Fragment « opt » : la personnalisation écrite dans le champ
+      // est jointe à la ligne, si l'étudiant en a écrit une.
+      bouton.onclick = () => {
+        const champ = document.getElementById("personnalisation");
+        const personnalisation = champ.value.trim() || null;
+        commande.ajouterRepas(repas, 1, personnalisation);
+        champ.value = "";
+        afficherPanier();
+      };
+      ligne.appendChild(bouton);
+      zoneMenu.appendChild(ligne);
+    });
+
+    // Affichage du panier : lignes, sous-totaux et total recalculé.
+    function afficherPanier() {
+      const zone = document.getElementById("panier");
+      if (commande.lignes.length === 0) {
+        zone.innerHTML = "<p>Le panier est vide.</p>";
+      } else {
+        zone.innerHTML = commande.lignes.map(ligne =>
+          "<div class='repas'><span>" + ligne.quantite + " × " + ligne.repas.nom +
+          (ligne.personnalisation ? " [" + ligne.personnalisation + "]" : "") +
+          "</span><span>" + ligne.calculerSousTotal().toFixed(2) + " $</span></div>"
+        ).join("");
+      }
+      document.getElementById("total").textContent =
+        "Total : " + commande.calculerTotal().toFixed(2) + " $";
+    }
+
+    // Confirmation : seulement si le panier n'est pas vide.
+    document.getElementById("confirmer").onclick = () => {
+      const message = document.getElementById("message");
+      if (commande.confirmerCommande()) {
+        message.textContent = "Commande confirmée chez " + restaurant.nom +
+          ". Total : " + commande.calculerTotal().toFixed(2) + " $. Statut : " + commande.statut + ".";
+      } else {
+        message.textContent = "Le panier est vide, impossible de confirmer.";
+      }
+    };
+  </script>
+</body>
+</html>
