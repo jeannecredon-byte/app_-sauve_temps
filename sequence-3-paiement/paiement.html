@@ -168,7 +168,8 @@
 
     // Gère l'application du code promotionnel
     function appliquerCodePromo() {
-        let code = document.getElementById("codePromo").value;
+        // Normalise le code promo pour éviter les erreurs de saisie
+        let code = document.getElementById("codePromo").value.trim().toUpperCase();
         let message = document.getElementById("messagePromo");
 
         if (verifierValidite(code)) {
