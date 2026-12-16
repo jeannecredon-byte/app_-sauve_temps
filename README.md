@@ -26,13 +26,6 @@ diagrammes de séquence).
 - HTML, CSS et JavaScript (aucune installation requise)
 - Git et GitHub pour la gestion de version et la collaboration
 
-## Structure du projet
-- `index.html` : page du scénario 2 (menu, panier, personnalisation,
-  total et confirmation), avec les classes Repas, Menu, Restaurant,
-  LigneCommande et Commande, cohérentes avec le diagramme de classes.
-- `Travail.html` : maquette de l'interface globale « SauveTemps — Repas
-  sur le campus » (accueil, panier, suivi de commande, navigation).
-
 ## Installation et exécution
 Aucune dépendance externe. Un navigateur suffit.
 
