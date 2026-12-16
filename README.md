@@ -41,6 +41,10 @@ cd <nom-du-depot>
 Puis ouvrir le fichier `index.html` dans un navigateur.
 
 ## Membres de l'équipe et contributions
+- Leslie Nzobho : scénario 1 — authentification et sélection du restaurant.
 - Evy : scénario 2 — composition du panier et personnalisation
   (`index.html`).
-- (à compléter : les autres membres et leurs scénarios)
+- Sebastien Guerrier : scénario 3 — paiement virtuel et validation.
+- Jeanne Nzau : scénario 4 — préparation en cuisine et notification push.
+- Pierre Djossou : scénario 5 — suivi du temps d'attente et retrait
+  au comptoir.
